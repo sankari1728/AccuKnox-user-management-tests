@@ -663,10 +663,326 @@ def test_orangehrm_workflow():
         else:
             print("[ERROR] Could not find target row with employee data")
         
-        return  # Exit here for now
+        # === SEARCH FOR EDITED USER IN ADMIN MODULE ===
+        print("\n[STEP 8] Navigating to Admin module to verify edited user...")
         
-        # === ADDITIONAL VERIFICATION (Future implementation) ===
-        print("\n[STEP 8] Verifying updated user details...")
+        try:
+            page.goto("https://opensource-demo.orangehrmlive.com/web/index.php/admin/viewSystemUsers", 
+                     wait_until="commit", timeout=30000)
+            page.wait_for_load_state("networkidle")
+            time.sleep(3)
+            print("[OK] Admin module - System Users page loaded")
+        except Exception as e:
+            print(f"Navigation error: {e}")
+            time.sleep(2)
+        
+        # Search for the edited user by employee name
+        print(f"\n[STEP 8.1] Searching for edited user by employee name: {emp_first_name} {emp_last_name}")
+        
+        employee_search_input = None
+        labels = page.locator("label")
+        
+        for i in range(labels.count()):
+            lbl = labels.nth(i)
+            try:
+                text = lbl.text_content()
+                if text and "employee name" in text.lower():
+                    parent = lbl.locator("../..")
+                    inps = parent.locator("input[placeholder*='Type for hints']")
+                    if inps.count() > 0:
+                        employee_search_input = inps.first
+                        print("Found Employee Name search field")
+                        break
+            except:
+                pass
+        
+        if employee_search_input:
+            emp_full_name = f"{emp_first_name} {emp_last_name}"
+            employee_search_input.fill(emp_full_name)
+            print(f"[OK] Filled Employee Name field: {emp_full_name}")
+            time.sleep(2)
+            
+            # Select from dropdown
+            emp_dropdown_option = page.locator(f".oxd-autocomplete-dropdown .oxd-autocomplete-option:has-text('{emp_full_name}')")
+            if emp_dropdown_option.count() > 0:
+                emp_dropdown_option.first.click()
+                print(f"[OK] Selected employee from dropdown")
+                time.sleep(1)
+            else:
+                first_option = page.locator(".oxd-autocomplete-dropdown [role='option']").first
+                if first_option.count() > 0:
+                    first_option.click()
+                    print(f"[OK] Selected first dropdown option")
+                    time.sleep(1)
+        else:
+            print("[WARNING] Could not find Employee Name search field")
+        
+        # Click Search button
+        print("\n[STEP 8.2] Clicking Search button...")
+        search_btn = page.locator("button[type='submit']:has-text('Search')")
+        
+        if search_btn.count() > 0:
+            search_btn.first.click()
+            print("[OK] Search button clicked")
+        else:
+            search_btns = page.locator("button")
+            for i in range(search_btns.count()):
+                try:
+                    btn_txt = search_btns.nth(i).text_content()
+                    if btn_txt and "search" in btn_txt.lower():
+                        search_btns.nth(i).click()
+                        print("[OK] Search button clicked (alternative method)")
+                        break
+                except:
+                    pass
+        
+        # Wait for search results
+        page.wait_for_load_state("networkidle")
+        time.sleep(3)
+        
+        # Display the search results
+        print("\n[STEP 8.3] Displaying search results in HTML table...")
+        print("="*80)
+        print("SEARCH RESULTS - EDITED USER RECORD")
+        print("="*80)
+        
+        result_rows = page.locator("[role='row']")
+        total_rows = result_rows.count()
+        print(f"\nTotal rows found: {total_rows}")
+        
+        print("\nTable Contents:")
+        print("-" * 80)
+        
+        # Display header row
+        if result_rows.count() > 0:
+            header = result_rows.first.text_content()
+            print(f"HEADER: {header}")
+            print("-" * 80)
+        
+        # Display data rows
+        data_row_count = 0
+        for i in range(result_rows.count()):
+            try:
+                row = result_rows.nth(i)
+                row_text = row.text_content()
+                
+                # Skip header row
+                if "Username" in row_text and "User Role" in row_text:
+                    continue
+                
+                # Check if this is our edited user
+                if new_username in row_text or emp_first_name in row_text:
+                    data_row_count += 1
+                    print(f"Row {data_row_count}: {row_text}")
+                    
+                    if new_username in row_text:
+                        print(f"✓ VERIFIED: Edited username '{new_username}' found in results!")
+                    if emp_first_name in row_text:
+                        print(f"✓ VERIFIED: Employee name '{emp_first_name} {emp_last_name}' found in results!")
+                    
+                    print("-" * 80)
+            except:
+                pass
+        
+        if data_row_count == 0:
+            print("No data rows matching the search criteria found.")
+        else:
+            print(f"\nTotal matching records: {data_row_count}")
+        
+        print("="*80)
+        print("\n[OK] Search results displayed successfully!")
+        
+        print(f"\n[STEP 9] Waiting for 8 seconds before closing browser...")
+        print("Display will remain open for 8 seconds...\n")
+        
+        for countdown in range(8, 0, -1):
+            print(f"  Closing in {countdown} seconds...", end='\r')
+            time.sleep(1)
+        
+        print(f"\n[OK] 8 seconds elapsed. Proceeding to delete edited user...\n")
+        
+        # === STEP 10: DELETE THE EDITED USER ===
+        print("[STEP 10] Deleting the edited user from the system...")
+        
+        # Find the search results table again
+        result_rows = page.locator("[role='row']")
+        delete_found = False
+        
+        # Look for the row with our edited user
+        for i in range(result_rows.count()):
+            try:
+                row = result_rows.nth(i)
+                row_text = row.text_content()
+                
+                # Skip header row
+                if "Username" in row_text and "User Role" in row_text:
+                    continue
+                
+                # Check if this is our edited user row
+                if new_username in row_text and emp_first_name in row_text:
+                    print(f"[OK] Found edited user row: {row_text[:100]}")
+                    
+                    # Find action buttons - delete icon is typically the first action button
+                    action_buttons = row.locator("button")
+                    
+                    if action_buttons.count() > 0:
+                        # First button (index 0) is typically the delete icon
+                        delete_button = action_buttons.first
+                        delete_button.click()
+                        print("[OK] Delete icon clicked")
+                        delete_found = True
+                        
+                        # Wait for confirmation alert
+                        time.sleep(2)
+                        
+                        # Handle the alert dialog asking for confirmation
+                        try:
+                            # Click "Yes" button in alert dialog
+                            alert_yes = page.locator("button.oxd-button--danger, button:has-text('Yes'), button:has-text('yes')")
+                            
+                            if alert_yes.count() > 0:
+                                alert_yes.first.click()
+                                print("[OK] Confirmation alert clicked - Yes")
+                            else:
+                                # Try using page.on to handle JavaScript alerts
+                                def handle_dialog(dialog):
+                                    print(f"[OK] Alert message: {dialog.message}")
+                                    dialog.accept()
+                                
+                                page.on("dialog", handle_dialog)
+                                time.sleep(1)
+                                print("[OK] Alert confirmed")
+                        except Exception as e:
+                            print(f"[INFO] Alert handling: {e}")
+                        
+                        # Wait for deletion to complete
+                        page.wait_for_load_state("networkidle")
+                        time.sleep(3)
+                        
+                        print("[OK] User deletion completed")
+                        break
+            except Exception as e:
+                print(f"Error processing row {i}: {e}")
+        
+        if not delete_found:
+            print("[WARNING] Could not find delete button for edited user")
+        
+        # === STEP 11: VERIFY DELETION BY SEARCHING AGAIN ===
+        print("\n[STEP 11] Verifying deletion - searching for the deleted user...")
+        
+        # Perform search again for the same employee
+        employee_search_input = None
+        labels = page.locator("label")
+        
+        for i in range(labels.count()):
+            lbl = labels.nth(i)
+            try:
+                text = lbl.text_content()
+                if text and "employee name" in text.lower():
+                    parent = lbl.locator("../..")
+                    inps = parent.locator("input[placeholder*='Type for hints']")
+                    if inps.count() > 0:
+                        employee_search_input = inps.first
+                        print("Found Employee Name search field")
+                        break
+            except:
+                pass
+        
+        if employee_search_input:
+            emp_full_name = f"{emp_first_name} {emp_last_name}"
+            employee_search_input.fill(emp_full_name)
+            print(f"[OK] Filled Employee Name field: {emp_full_name}")
+            time.sleep(2)
+            
+            # Select from dropdown
+            emp_dropdown_option = page.locator(f".oxd-autocomplete-dropdown .oxd-autocomplete-option:has-text('{emp_full_name}')")
+            if emp_dropdown_option.count() > 0:
+                emp_dropdown_option.first.click()
+                print(f"[OK] Selected employee from dropdown")
+                time.sleep(1)
+            else:
+                first_option = page.locator(".oxd-autocomplete-dropdown [role='option']").first
+                if first_option.count() > 0:
+                    first_option.click()
+                    print(f"[OK] Selected first dropdown option")
+                    time.sleep(1)
+        
+        # Click Search button
+        search_btn = page.locator("button[type='submit']:has-text('Search')")
+        if search_btn.count() > 0:
+            search_btn.first.click()
+            print("[OK] Search button clicked")
+        else:
+            search_btns = page.locator("button")
+            for i in range(search_btns.count()):
+                try:
+                    btn_txt = search_btns.nth(i).text_content()
+                    if btn_txt and "search" in btn_txt.lower():
+                        search_btns.nth(i).click()
+                        print("[OK] Search button clicked (alternative method)")
+                        break
+                except:
+                    pass
+        
+        # Wait for search results
+        page.wait_for_load_state("networkidle")
+        time.sleep(3)
+        
+        # Display verification results
+        print("\n[STEP 11.1] Displaying deletion verification results...")
+        print("="*80)
+        print("DELETION VERIFICATION - SEARCH RESULTS")
+        print("="*80)
+        
+        result_rows = page.locator("[role='row']")
+        total_rows = result_rows.count()
+        print(f"\nTotal rows found: {total_rows}")
+        
+        # Check if the user still exists
+        user_still_exists = False
+        print("\nTable Contents:")
+        print("-" * 80)
+        
+        # Display header row
+        if result_rows.count() > 0:
+            header = result_rows.first.text_content()
+            print(f"HEADER: {header}")
+            print("-" * 80)
+        
+        # Check all data rows
+        data_row_count = 0
+        for i in range(result_rows.count()):
+            try:
+                row = result_rows.nth(i)
+                row_text = row.text_content()
+                
+                # Skip header row
+                if "Username" in row_text and "User Role" in row_text:
+                    continue
+                
+                # Check if any data rows match our deleted user
+                if new_username in row_text or emp_first_name in row_text:
+                    data_row_count += 1
+                    print(f"Row {data_row_count}: {row_text}")
+                    user_still_exists = True
+                
+            except:
+                pass
+        
+        print("-" * 80)
+        
+        # Display deletion verification message
+        if not user_still_exists:
+            print("\n✓ ✓ ✓ DELETION SUCCESSFUL ✓ ✓ ✓")
+            print(f"[OK] No record found for deleted user '{new_username}'")
+            print(f"[OK] User has been successfully removed from the system")
+        else:
+            print(f"\n[WARNING] User record still exists!")
+            print(f"[INFO] Found {data_row_count} matching record(s)")
+        
+        print("="*80)
+        print("\n[OK] Deletion verification completed!")
+        print(f"\n[FINAL] Closing browser now...\n")
         
         # Find table rows with username - skip header row
         rows_found = False

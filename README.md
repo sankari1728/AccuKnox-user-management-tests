@@ -1,6 +1,6 @@
 # OrangeHRM User Management Test Automation
 
-Automated test suite for OrangeHRM user management using Playwright and Python. This script creates employees, creates system users, searches for users, and edits user details.
+Comprehensive automated test suite for OrangeHRM user management using Playwright and Python. This script demonstrates the complete CRUD lifecycle: Create, Read (Search), Update (Edit), and Delete operations on user records.
 
 ## 📋 Project Overview
 
@@ -12,6 +12,10 @@ This test automation script performs the following operations on OrangeHRM (Open
 4. **Search User** - Searches for the newly created user by employee name
 5. **Edit User** - Opens the edit form and updates the username with "edited" prefix
 6. **Save Changes** - Persists the updated user details
+7. **Display in Admin Module** - Navigates to admin and searches for the edited user
+8. **Wait & Display Results** - Shows results in HTML table format for 8 seconds
+9. **Delete User** - Clicks delete icon and confirms deletion via alert dialog
+10. **Verify Deletion** - Searches again to confirm "No record found"
 
 ## 🔧 Prerequisites
 
@@ -151,6 +155,26 @@ orangehrm-test-automation/
 - Saves the changes
 - Verifies success message
 
+### Step 7-8: Display Edited User in Admin Module
+- Navigates to Admin System Users page
+- Searches for the edited user by employee name
+- Displays search results in formatted HTML table
+- Shows verification messages for username and employee name
+- Waits for 8 seconds to allow visual verification
+
+### Step 9-10: Delete User
+- Locates the edited user row in search results
+- Clicks the delete icon (first action button)
+- Handles JavaScript confirmation alert
+- Clicks "Yes" to confirm deletion
+- Waits for deletion to complete
+
+### Step 11: Verify Deletion
+- Performs another search with same employee name
+- Displays deletion verification results
+- Confirms "No record found" message
+- Shows success: "✓ ✓ ✓ DELETION SUCCESSFUL ✓ ✓ ✓"
+
 ## 🎯 Key Features
 
 - ✅ Automatic counter management (employee/username)
@@ -196,7 +220,7 @@ For issues or questions:
 
 This project is provided as-is for educational and testing purposes.
 
-## ✨ Sample Test Execution
+## ✨ Complete Test Execution Example
 
 ```bash
 $ python Test_Assignment.py
@@ -210,20 +234,74 @@ Browser cache and cookies cleared
 [OK] Employee created successfully
 
 [STEP 3] Creating system user...
-[OK] User creation completed for username: TstSky57
+[OK] User creation completed for username: TstSky61
+Details - Employee: TstSky User 73, Role: Admin, Status: Enabled
 
 [STEP 4] Searching for newly created user by Employee Name...
 [OK] Found user in search results!
+[OK] Record count confirms: 1 record found
 [OK] Search completed successfully
 
 [STEP 5] Clicking Edit icon for the user...
+[OK] Found target row containing employee TstSky User 73
 [OK] Edit icon clicked
 
 [STEP 6] Updating username in edit form...
-[OK] Username updated to: editedTstSky57
+[OK] Username updated to: editedTstSky61
 
 [STEP 7] Saving the updated user details...
+[OK] Success message: SuccessSuccessfully Updated×
 [OK] User details updated successfully!
+[OK] Username changed from 'TstSky61' to 'editedTstSky61'
+
+[STEP 8] Navigating to Admin module to verify edited user...
+[OK] Admin module - System Users page loaded
+
+[STEP 8.1] Searching for edited user by employee name: TstSky User 73
+[OK] Filled Employee Name field: TstSky User 73
+[OK] Selected employee from dropdown
+
+[STEP 8.2] Clicking Search button...
+[OK] Search button clicked
+
+[STEP 8.3] Displaying search results in HTML table...
+================================================================================
+SEARCH RESULTS - EDITED USER RECORD
+================================================================================
+Row 1: editedTstSky61AdminTstSky User 73Enabled
+✓ VERIFIED: Edited username 'editedTstSky61' found in results!
+✓ VERIFIED: Employee name 'TstSky User 73' found in results!
+================================================================================
+[OK] Search results displayed successfully!
+
+[STEP 9] Waiting for 8 seconds before closing browser...
+Display will remain open for 8 seconds...
+
+[STEP 10] Deleting the edited user from the system...
+[OK] Found edited user row: editedTstSky61AdminTstSky User 73Enabled
+[OK] Delete icon clicked
+[OK] Confirmation alert clicked - Yes
+[OK] User deletion completed
+
+[STEP 11] Verifying deletion - searching for the deleted user...
+[OK] Filled Employee Name field: TstSky User 73
+[OK] Search button clicked
+
+[STEP 11.1] Displaying deletion verification results...
+================================================================================
+DELETION VERIFICATION - SEARCH RESULTS
+================================================================================
+✓ ✓ ✓ DELETION SUCCESSFUL ✓ ✓ ✓
+[OK] No record found for deleted user 'editedTstSky61'
+[OK] User has been successfully removed from the system
+================================================================================
+[OK] Deletion verification completed!
+
+[FINAL] Closing browser now...
+
+============================================================
+TEST COMPLETED SUCCESSFULLY
+============================================================
 ```
 
 ---
